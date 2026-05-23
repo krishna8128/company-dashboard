@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Company Brain</title>
+  <style>
+    :root {
+      --bg:      #0f0f0f;
+      --surface: #161616;
+      --card:    #1c1c1c;
+      --border:  #272727;
+      --text:    #e2e2e2;
+      --muted:   #5a5a5a;
+      --dim:     #888;
+      --blue:    #3b82f6;
+      --green:   #22c55e;
+      --orange:  #f59e0b;
+      --red:     #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'JetBrains Mono', 'Fira Mono', ui-monospace, 'Courier New', monospace;
+      font-size: 13px;
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* ── Top bar ─────────────────────────────────────────────── */
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 48px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 20px; }
+    .logo { font-size: 13px; color: var(--text); letter-spacing: 0.06em; }
+    .logo span { color: var(--muted); }
+    .week-pill {
+      font-size: 11px;
+      color: var(--dim);
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 2px 10px;
+    }
+    .week-pill strong { color: var(--text); }
+    .topbar-right { font-size: 11px; color: var(--muted); }
+
+    /* ── Tab nav ─────────────────────────────────────────────── */
+    .tabnav {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      display: flex;
+      gap: 0;
+    }
+    .tab {
+      font-size: 12px;
+      color: var(--muted);
+      padding: 10px 16px;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: color 0.15s, border-color 0.15s;
+      user-select: none;
+      letter-spacing: 0.04em;
+    }
+    .tab:hover { color: var(--dim); }
+    .tab.active { color: var(--text); border-bottom-color: var(--blue); }
+    .tab.soon { color: var(--muted); opacity: 0.4; cursor: default; }
+
+    /* ── Content ─────────────────────────────────────────────── */
+    .dashboard { display: none; padding: 28px 24px; max-width: 1100px; }
+    .dashboard.active { display: block; }
+
+    /* ── Section ─────────────────────────────────────────────── */
+    .section-label {
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+    section { margin-bottom: 40px; }
+
+    /* ── Big metric ──────────────────────────────────────────── */
+    .metric-block { margin-bottom: 20px; }
+    .metric-label { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+    .big-num { font-size: 56px; font-weight: 700; line-height: 1; color: var(--text); }
+    .big-num span { font-size: 22px; color: var(--muted); font-weight: 400; }
+    .metric-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+    /* ── Progress bar ────────────────────────────────────────── */
+    .progress-wrap { margin-bottom: 28px; }
+    .progress-track {
+      height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; margin-top: 8px;
+    }
+    .progress-fill { height: 100%; background: var(--blue); border-radius: 3px; }
+    .progress-label { font-size: 11px; color: var(--muted); margin-top: 5px; }
+
+    /* ── Tables ──────────────────────────────────────────────── */
+    table { width: 100%; border-collapse: collapse; }
+    th {
+      text-align: left; font-size: 10px; letter-spacing: 0.1em;
+      text-transform: uppercase; color: var(--muted);
+      border-bottom: 1px solid var(--border); padding: 5px 0 8px 0;
+    }
+    td { padding: 9px 0; border-bottom: 1px solid var(--border); color: var(--text); }
+    tr:last-child td { border-bottom: none; }
+    .tr-total td { color: var(--dim); font-size: 11px; border-top: 1px solid var(--border); padding-top: 10px; }
+    .r { text-align: right; padding-right: 28px; }
+    .table-wrap { margin-bottom: 28px; }
+    .table-label { font-size: 11px; color: var(--muted); margin-bottom: 10px; }
+
+    /* ── Hypothesis cards ────────────────────────────────────── */
+    .hyp-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 14px;
+    }
+    .hyp-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 16px;
+    }
+    .hyp-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+    .hyp-id  { font-size: 10px; color: var(--muted); margin-bottom: 3px; }
+    .hyp-title { font-size: 13px; line-height: 1.4; }
+    .badge {
+      font-size: 9px; font-weight: 700; letter-spacing: 0.12em;
+      text-transform: uppercase; padding: 2px 7px; border-radius: 3px; flex-shrink: 0;
+    }
+    .badge-OPEN         { background:#232323; color:#666; }
+    .badge-ASSUMED      { background:#2e1d00; color:var(--orange); }
+    .badge-CONFIRMED    { background:#0a250f; color:var(--green); }
+    .badge-CONTRADICTED { background:#250a0a; color:var(--red); }
+
+    .ev-row { display:flex; gap:18px; margin-bottom:10px; }
+    .ev-item .ev-lbl { color:var(--muted); }
+    .ev-item .ev-n   { color:var(--text); font-weight:700; }
+
+    .wedge-list { margin:6px 0 10px; }
+    .wedge-row  { display:flex; gap:8px; margin-bottom:4px; font-size:12px; }
+    .wedge-name { color:var(--blue); min-width:58px; }
+    .wedge-desc { color:var(--dim); }
+
+    .hyp-test {
+      font-size:11px; color:var(--muted);
+      border-top:1px solid var(--border); padding-top:10px; margin-top:6px;
+    }
+    .hyp-test strong { color:#777; }
+    .hyp-notes { font-size:11px; color:var(--muted); opacity:.6; margin-top:4px; }
+
+    /* ── Team tasks ──────────────────────────────────────────── */
+    .task-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:14px; }
+    .task-card {
+      background:var(--card); border:1px solid var(--border);
+      border-radius:6px; padding:16px;
+    }
+    .task-founder { font-size:14px; margin-bottom:4px; }
+    .task-dri     { font-size:11px; color:var(--muted); margin-bottom:14px; }
+    .task-today-lbl { font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin-bottom:6px; }
+    .task-today { font-size:13px; color:var(--text); line-height:1.5; }
+    .task-today.empty { color:var(--muted); font-style:italic; }
+
+    /* ── Responsive ──────────────────────────────────────────── */
+    @media (max-width: 600px) {
+      .topbar { flex-direction:column; height:auto; padding:10px 16px; gap:6px; align-items:flex-start; }
+      .dashboard { padding:20px 16px; }
+      .big-num { font-size:40px; }
+    }
+  </style>
+</head>
+<body>
+
+<script>
+// ─── UPDATE AFTER EACH STANDUP ────────────────────────────────────────────
+const DATA = {
+  lastUpdated: "2026-05-23",
+  week:        { end: "2026-05-29", target: 9 },
+
+  conversations: { Krishna: 0, Piush: 0, Dhruv: 0 },
+
+  outreach: {
+    Krishna: { indiaSent: 0, usSent: 0, replies: 0, booked: 0, completed: 0 },
+    Piush:   { indiaSent: 0, usSent: 0, replies: 0, booked: 0, completed: 0 },
+    Dhruv:   { indiaSent: 0, usSent: 0, replies: 0, booked: 0, completed: 0 },
+  },
+
+  hypotheses: [
+    {
+      id: "H1",
+      title: "India efficiency angle is dead",
+      status: "ASSUMED",
+      evidenceFor: 0, evidenceAgainst: 0,
+      keyTest: "Does any owner mention labor cost as top pain?",
+      notes: "Articles <10k INR/mo; cost-saving pitch fails"
+    },
+    {
+      id: "H2",
+      title: "Three wedges — unconverged",
+      status: "OPEN",
+      keyTest: "Which pain do owners describe with urgency to pay for?",
+      wedges: [
+        { name: "Wedge A", desc: "Services-led / embed-and-learn" },
+        { name: "Wedge B", desc: "US lead-gen agent for accounting firms" },
+        { name: "Wedge C", desc: "Workflow automation" },
+      ]
+    },
+    {
+      id: "H3",
+      title: "US is the real target market",
+      status: "OPEN",
+      evidenceFor: 0, evidenceAgainst: 0,
+      keyTest: "Which market responds and converts from cold outreach?"
+    }
+  ],
+
+  tasks: {
+    Krishna: { today: "",  dri: "Product hypothesis + India outreach" },
+    Piush:   { today: "",  dri: "US outreach + ICP narrowing" },
+    Dhruv:   { today: "",  dri: "Workflow research + after-call extraction" },
+  }
+};
+// ─────────────────────────────────────────────────────────────────────────
+</script>
+
+<!-- Top bar -->
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="logo">company<span>/</span>brain</div>
+    <div class="week-pill">week target: <strong id="hdr-target"></strong> owner convos by <strong id="hdr-end"></strong></div>
+  </div>
+  <div class="topbar-right" id="hdr-updated"></div>
+</div>
+
+<!-- Tab nav -->
+<div class="tabnav">
+  <div class="tab active" onclick="showTab('discovery', this)">Discovery</div>
+  <div class="tab active" onclick="showTab('hypotheses', this)">Hypotheses</div>
+  <div class="tab active" onclick="showTab('tasks', this)">Team Tasks</div>
+</div>
+
+<!-- ── Tab: Discovery ─────────────────────────────────────────────────── -->
+<div class="dashboard active" id="tab-discovery">
+
+  <section>
+    <div class="section-label">Owner conversations — this week</div>
+    <div class="metric-block">
+      <div class="metric-label">total completed</div>
+      <div class="big-num" id="conv-big"></div>
+      <div class="metric-sub" id="conv-sub"></div>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-track">
+        <div class="progress-fill" id="conv-bar" style="width:0%"></div>
+      </div>
+      <div class="progress-label" id="conv-pct"></div>
+    </div>
+
+    <div class="table-wrap">
+      <div class="table-label">per founder</div>
+      <table>
+        <thead>
+          <tr><th>founder</th><th class="r">convos</th></tr>
+        </thead>
+        <tbody id="conv-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-label">Outreach funnel</div>
+    <table>
+      <thead>
+        <tr>
+          <th>founder</th>
+          <th class="r">india sent</th>
+          <th class="r">us sent</th>
+          <th class="r">replies</th>
+          <th class="r">booked</th>
+          <th class="r">completed</th>
+        </tr>
+      </thead>
+      <tbody id="outreach-body"></tbody>
+    </table>
+  </section>
+
+</div>
+
+<!-- ── Tab: Hypotheses ────────────────────────────────────────────────── -->
+<div class="dashboard" id="tab-hypotheses">
+  <section>
+    <div class="section-label">Working hypotheses — update after every 3 calls</div>
+    <div class="hyp-grid" id="hyp-grid"></div>
+  </section>
+</div>
+
+<!-- ── Tab: Team Tasks ────────────────────────────────────────────────── -->
+<div class="dashboard" id="tab-tasks">
+  <section>
+    <div class="section-label">Today's commitments</div>
+    <div class="task-grid" id="task-grid"></div>
+  </section>
+</div>
+
+<script>
+// Tab switching
+function showTab(id, el) {
+  document.querySelectorAll('.dashboard').forEach(d => d.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  el.classList.add('active');
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  const founders = Object.keys(DATA.conversations);
+  const totalConvos = founders.reduce((s, f) => s + DATA.conversations[f], 0);
+  const pct = Math.min(100, Math.round((totalConvos / DATA.week.target) * 100));
+
+  // Header
+  document.getElementById("hdr-target").textContent  = DATA.week.target;
+  document.getElementById("hdr-end").textContent     = DATA.week.end;
+  document.getElementById("hdr-updated").textContent = "updated " + DATA.lastUpdated;
+
+  // Big number
+  document.getElementById("conv-big").innerHTML = `${totalConvos}<span> / ${DATA.week.target}</span>`;
+  document.getElementById("conv-sub").textContent = `target by ${DATA.week.end}`;
+  document.getElementById("conv-bar").style.width = pct + "%";
+  document.getElementById("conv-pct").textContent = `${pct}% to target`;
+
+  // Per-founder convos
+  const convRows = document.getElementById("conv-rows");
+  founders.forEach(f => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${f}</td><td class="r">${DATA.conversations[f]}</td>`;
+    convRows.appendChild(tr);
+  });
+
+  // Outreach funnel
+  const outBody = document.getElementById("outreach-body");
+  const totals = { indiaSent:0, usSent:0, replies:0, booked:0, completed:0 };
+  founders.forEach(f => {
+    const r = DATA.outreach[f];
+    Object.keys(totals).forEach(k => totals[k] += r[k]);
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${f}</td><td class="r">${r.indiaSent}</td><td class="r">${r.usSent}</td><td class="r">${r.replies}</td><td class="r">${r.booked}</td><td class="r">${r.completed}</td>`;
+    outBody.appendChild(tr);
+  });
+  const trow = document.createElement("tr");
+  trow.className = "tr-total";
+  trow.innerHTML = `<td>total</td><td class="r">${totals.indiaSent}</td><td class="r">${totals.usSent}</td><td class="r">${totals.replies}</td><td class="r">${totals.booked}</td><td class="r">${totals.completed}</td>`;
+  outBody.appendChild(trow);
+
+  // Hypotheses
+  const hypGrid = document.getElementById("hyp-grid");
+  DATA.hypotheses.forEach(h => {
+    const evHTML = h.evidenceFor !== undefined ? `
+      <div class="ev-row">
+        <div class="ev-item"><span class="ev-lbl">for </span><span class="ev-n">${h.evidenceFor}</span></div>
+        <div class="ev-item"><span class="ev-lbl">against </span><span class="ev-n">${h.evidenceAgainst}</span></div>
+      </div>` : "";
+
+    const wedgeHTML = h.wedges ? `<div class="wedge-list">` +
+      h.wedges.map(w => `<div class="wedge-row"><span class="wedge-name">${w.name}</span><span class="wedge-desc">${w.desc}</span></div>`).join("") +
+      `</div>` : "";
+
+    const notesHTML = h.notes ? `<div class="hyp-notes">${h.notes}</div>` : "";
+
+    const card = document.createElement("div");
+    card.className = "hyp-card";
+    card.innerHTML = `
+      <div class="hyp-top">
+        <div><div class="hyp-id">${h.id}</div><div class="hyp-title">${h.title}</div></div>
+        <span class="badge badge-${h.status}">${h.status}</span>
+      </div>
+      ${evHTML}${wedgeHTML}${notesHTML}
+      <div class="hyp-test"><strong>key test —</strong> ${h.keyTest}</div>`;
+    hypGrid.appendChild(card);
+  });
+
+  // Team tasks
+  const taskGrid = document.getElementById("task-grid");
+  Object.entries(DATA.tasks).forEach(([name, t]) => {
+    const card = document.createElement("div");
+    card.className = "task-card";
+    const todayText = t.today
+      ? `<div class="task-today">${t.today}</div>`
+      : `<div class="task-today empty">not set — run standup</div>`;
+    card.innerHTML = `
+      <div class="task-founder">${name}</div>
+      <div class="task-dri">${t.dri}</div>
+      <div class="task-today-lbl">today ships</div>
+      ${todayText}`;
+    taskGrid.appendChild(card);
+  });
+});
+</script>
+
+</body>
+</html>
